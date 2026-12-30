@@ -120,7 +120,7 @@ canvas{display:block;width:100%;border-radius:20px;touch-action:none;background:
 <dialog id="dlg" aria-labelledby="dt"><div id="dh"><h2 id="dt"></h2><button class="sq" id="dx" aria-label="關閉"></button></div><div id="db"></div></dialog>
 <script src="config.js"></script>
 <script>
-{
+(()=>{ // 包成函式：否則 open()、close() 等函式會變成全域，蓋掉瀏覽器的 window.open，登入視窗就開不了
 const $=i=>document.getElementById(i),KEY='mochi-pet-v1',MIN=6e4,HR=36e5;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n)),rnd=n=>Math.floor(Math.random()*n);
@@ -299,7 +299,7 @@ const WHY={'auth/popup-blocked':'登入視窗被瀏覽器擋住了，請允許�
 $('bIn').onclick=async()=>{
  if(/FBAN|FBAV|Instagram|Line\//i.test(UA)){$('who').textContent='這個 App 裡不能用 Google 登入，請從選單改用 Safari 或 Chrome 開啟';return}
  try{await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider())}
- catch(e){if(!/closed-by-user|cancelled-popup/.test(e.code))$('who').textContent=WHY[e.code]||'登入沒有成功，請再試一次'}
+ catch(e){if(!/closed-by-user|cancelled-popup/.test(e.code))$('who').textContent=WHY[e.code]||`登入沒有成功，請再試一次（${e.code||e.message}）`}
 };
 async function leave(){local();await push();await fb.signOut(fb.auth)}
 async function erase(){
@@ -540,7 +540,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sy
 // LINE 內建瀏覽器不能用 Google 登入，直接改用手機的瀏覽器開
 if(/Line\//i.test(UA)&&!location.search.includes('openExternalBrowser'))location.replace(location.pathname+'?openExternalBrowser=1');
 start();
-}
+})();
 </script>
 </body>
 </html>
