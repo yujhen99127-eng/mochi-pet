@@ -38,6 +38,7 @@ html[data-ptr] :is(button,canvas,dialog):focus-visible{outline:none}
 .go:active,#bDiary:active{transform:translateY(4px);box-shadow:0 1px 0 var(--deep)}.go.soft:active{box-shadow:0 1px 0 #eab0b7}
 .row:active:not(:disabled){transform:translateY(2px) scale(.985);box-shadow:0 1px 0 #ecdcc4;background:#fff4d6}
 [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 main{max-width:1080px;margin:auto;padding:16px}
 header{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;font-weight:400;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -137,12 +138,12 @@ canvas{display:block;width:100%;margin:auto;border-radius:20px;touch-action:none
 @media(max-height:500px){dialog{max-height:calc(100dvh - 12px)}#dh{padding:8px 14px 0 20px}#dh h2{font-size:22px}#db{padding:6px 20px 16px}.field+.note{display:none}#db p[style*=flex]{margin-bottom:6px}.pads{padding:4px 0;gap:10px}.pads button{aspect-ratio:1.5}}
 /* 手機玩小遊戲：彈窗佔滿整個畫面。條件要和程式裡的 FULL 一致 */
 @media(max-width:599px),(max-height:500px){html:has(dialog.game[open]){overflow:hidden}
-dialog.game[open]{display:flex;flex-direction:column;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;box-shadow:none;overflow:hidden}
+dialog.game[open]{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;inset:0;border-radius:0;box-shadow:none;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .game #dh{padding:8px 12px 4px 18px;flex:none}.game #db{flex:1;min-height:0;padding:0;display:flex;flex-direction:column}
 .game #db>p[style*=flex]{margin:0;padding:0 18px 8px;font-size:18px}.game .field{flex:1;min-height:0;position:relative}.game canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0;outline-offset:-4px}.game .field+.note{display:none}
 .game #ms{margin:4px 0 0}.game .pads{flex:1;min-height:0;width:100%;max-width:none;margin:0;padding:12px 16px 18px;grid-template-rows:1fr 1fr;gap:14px}.game .pads button{aspect-ratio:auto;height:100%}.game .pads svg{width:min(45%,110px)}.game .pads button.lit{transform:none}
 .game #db{overflow-y:auto}.game .done{margin:auto;padding:16px;text-align:center}}
-@media(max-height:500px){.game .done{padding:4px 16px 12px}.game .done>div:first-child{width:120px!important}.game #dh{padding:4px 12px 4px 18px}.game #db>p[style*=flex],.game #ms{position:absolute;top:0;left:150px;right:76px;height:52px;align-items:center;margin:0;padding:0}.game #ms{display:grid;place-items:center}
+@media(max-height:500px) and (orientation:landscape){.game .done{padding:4px 16px 12px}.game .done>div:first-child{width:120px!important}.game #dh{padding:4px 12px 4px 18px}.game #db>p[style*=flex],.game #ms{position:absolute;top:0;left:150px;right:76px;height:52px;align-items:center;margin:0;padding:0}.game #ms{display:grid;place-items:center}
 .game .pads{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr;padding:6px 16px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:.9}}
 #acct{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--milk);border-radius:18px;padding:10px 10px 10px 16px;margin-bottom:12px}#acct span{flex:1 1 150px;overflow-wrap:anywhere}
@@ -490,8 +491,8 @@ function naming(){
  $('nf').onsubmit=e=>{e.preventDefault();S.name=i.value.trim()||'小麻糬';S.draft='';save();close();say(`你好，我是${S.name}！肚子有點餓……`,5000);render()};
 }
 function open(t,h,game){$('dlg').classList.toggle('game',!!game);$('dt').textContent=t;$('db').innerHTML=h;if(!$('dlg').open)$('dlg').showModal();$('dlg').scrollTop=0}
-function close(){$('dlg').close()}
-$('dlg').addEventListener('close',()=>{stopGame?.();stopGame=null;if(S.stage!=='egg'&&!S.name){S.name=S.draft.trim()||'小麻糬';S.draft='';save()}render()});
+function close(){stopGame?.();stopGame=null;$('dlg').close()}
+$('dlg').addEventListener('close',()=>{if(!$('dlg').open){stopGame?.();stopGame=null}if(S.stage!=='egg'&&!S.name){S.name=S.draft.trim()||'小麻糬';S.draft='';save()}render()});
 $('dx').onclick=close;
 
 const DO={
@@ -579,15 +580,17 @@ $('bSet').onclick=()=>{
 /* ---------- 小遊戲 ---------- */
 const FULL='(max-width:599px),(max-height:500px)';
 // 算出場地大小。手機佔滿畫面，其他裝置放在彈窗裡；轉動手機時會重算
-function field(cv,tall){
- const x=cv.getContext('2d'),g={x,W:320,H:250,full:false};
- const fit=()=>{
+// 每畫一格前都呼叫 g.fit()：手機的網址列伸縮、轉向後晚一點才定下來的尺寸，不一定會觸發 resize
+// g.tall 是目前直式還是橫式，由場地實際的寬高判斷
+function field(cv,tall,view=320){
+ const x=cv.getContext('2d'),g={x,W:320,H:250,full:false,tall:false};let was='';
+ g.fit=()=>{const now=[cv.parentNode.clientWidth,cv.parentNode.clientHeight*matchMedia(FULL).matches,innerHeight,devicePixelRatio].join();if(now===was)return;was=now;
   g.full=matchMedia(FULL).matches;cv.style.width=cv.style.aspectRatio='';const box=cv.parentNode,bw=box.clientWidth||320;
-  if(g.full){const bh=Math.max(120,box.clientHeight);g.W=bw>bh?Math.round(Math.max(560,250*bw/bh)):320;g.H=Math.round(g.W*bh/bw)}
+  if(g.full){const bh=Math.max(120,box.clientHeight);g.W=bw>bh?Math.round(Math.max(560,250*bw/bh)):view;g.H=Math.round(g.W*bh/bw)}
   else{g.W=bw>600?560:320;g.H=tall?Math.round(Math.min(380,Math.max(230,(innerHeight-250)*g.W/bw))):250;cv.style.aspectRatio=g.W+'/'+g.H;cv.style.width=Math.min(bw,(innerHeight-210)*g.W/g.H)+'px'}
-  const r=Math.min(3,devicePixelRatio||1);cv.width=g.W*r;cv.height=g.H*r;x.scale(r,r)};
- fit();addEventListener('resize',fit);g.off=()=>removeEventListener('resize',fit);
- g.hint=(t,a)=>{if(!g.full||a<=0)return;x.globalAlpha=Math.min(1,a);x.font='17px Huninn,"PingFang TC","Microsoft JhengHei",sans-serif';x.textAlign='center';const w=x.measureText(t).width+32,y=g.H*.3;x.fillStyle='#fffaf0';x.beginPath();x.roundRect(g.W/2-w/2,y-20,w,40,20);x.fill();x.fillStyle='#3b1638';x.fillText(t,g.W/2,y+6);x.globalAlpha=1};
+  const r=Math.min(3,devicePixelRatio||1);const k=g.full?bw*r/g.W:r;g.tall=g.full&&g.H>g.W;cv.width=Math.round(g.W*k);cv.height=Math.round(g.H*k);x.setTransform(cv.width/g.W,0,0,cv.height/g.H,0,0)};
+ g.fit();
+ g.hint=(t,a)=>{if(!g.full||a<=0)return;x.globalAlpha=Math.min(1,a);x.font='17px Huninn,"PingFang TC","Microsoft JhengHei",sans-serif';x.textAlign='center';const w=x.measureText(t).width+32,y=g.H*.3;x.fillStyle='#fffaf0';x.beginPath();x.arc(g.W/2-w/2+20,y,20,Math.PI/2,Math.PI*1.5);x.arc(g.W/2+w/2-20,y,20,-Math.PI/2,Math.PI/2);x.fill();x.fillStyle='#3b1638';x.fillText(t,g.W/2,y+6);x.globalAlpha=1};
  return g;
 }
 const GAMES={c:{n:'接點心',u:'分',d:'30 秒內接住掉下來的點心，避開石頭',i:'rice',done:s=>`接到 ${s} 分`,play:()=>catchGame()},
@@ -604,13 +607,13 @@ function finish(kind,score,xp,coins){
 function catchGame(){
  open('接點心',`<p id="cs" style="display:flex;justify-content:space-between"><span>0 分</span><span>30 秒</span></p><div class="field"><canvas id="cv" tabindex="0" aria-label="左右拖曳或用方向鍵移動"></canvas></div><p class="note" style="margin:10px 0 0">左右拖曳移動，或用鍵盤方向鍵。</p>`,1);
  const cv=$('cv'),g=field(cv,true),x=g.x;let W=g.W,H=g.H;
- const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="220" height="220"'));return i};
+ const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="440" height="440"'));return i};
  const P={ok:im(portrait(S,'eat')),bad:im(portrait(S,'sad'))},T=['rice','pudding','apple','rock'].map(k=>[k,im(I(ICON[k]))]);
  let px=W/2,tx=px,items=[],score=0,left=30,next=.3,stun=0,prev=0,raf=0,k=0;
  const mv=e=>{const b=cv.getBoundingClientRect();tx=(e.clientX-b.left)/b.width*W};cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);mv(e)};cv.onpointermove=mv;
  const kd=e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();k=e.type==='keydown'?d:0}};addEventListener('keydown',kd);addEventListener('keyup',kd);cv.focus({preventScroll:true});
- stopGame=()=>{cancelAnimationFrame(raf);g.off();removeEventListener('keydown',kd);removeEventListener('keyup',kd)};
- const loop=n=>{const d=Math.min(.05,(n-(prev||n))/1000);prev=n;W=g.W;H=g.H;left-=d;next-=d;stun-=d;
+ stopGame=()=>{cancelAnimationFrame(raf);removeEventListener('keydown',kd);removeEventListener('keyup',kd)};
+ const loop=n=>{const d=Math.min(.05,(n-(prev||n))/1000);prev=n;g.fit();W=g.W;H=g.H;left-=d;next-=d;stun-=d;
   if(left<=0){finish('c',score,Math.min(14,4+Math.floor(score/3)),2+Math.floor(score/2));return}
   if(k)tx=px+k*60;tx=clamp(tx,34,W-34);if(stun<=0)px+=clamp(tx-px,-1.2*W*d-36*d,1.2*W*d+36*d);
   if(next<=0){const q=Math.random()<.27?3:rnd(3);items.push({q,x:24+rnd(W-48),y:-24,v:(110+(30-left)*4.5+rnd(50))*Math.max(1,H/380)});next=.72-(30-left)*.011}
@@ -629,24 +632,27 @@ function askTurn(){
  const land=matchMedia('(orientation:landscape)');
  open('跳跳散步',`<div class="done"><svg class="turn" viewBox="-30 0 280 190" aria-hidden="true"><g class="ph"><rect x="70" y="25" width="80" height="140" rx="14" fill="#3b1638"/><rect x="77" y="37" width="66" height="116" rx="5" fill="#ffd9a0"/><path d="M77 120h66v28a5 5 0 01-5 5H82a5 5 0 01-5-5z" fill="#4da85c"/><g transform="translate(110 124) scale(.34)">${pet(S,'happy')}</g></g><path d="M202 48a86 86 0 0 1 14 66M216 114l-13-10M216 114l9-14M18 142a86 86 0 0 1-14-66M4 76l13 10M4 76l-9 14" fill="none" stroke="#da3750" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
  <p style="font-size:24px;margin:14px 0 6px">把手機轉成橫式更好玩</p><p style="margin:0 auto;max-width:19em;text-wrap:balance">橫式看得比較遠，轉過來就會自動開始。畫面沒有跟著轉的話，請先關掉手機的直向鎖定。</p><div class="btns" style="justify-content:center"><button class="go soft" id="up">用直式玩</button></div></div>`,1);
- const go=()=>{if(land.matches){stopGame?.();stopGame=null;jumpGame()}};
+ const go=()=>{if(land.matches&&$('dlg').open){stopGame?.();stopGame=null;jumpGame()}};
  land.addEventListener('change',go);stopGame=()=>land.removeEventListener('change',go);
  $('up').onclick=()=>{upright=true;stopGame();stopGame=null;jumpGame()};
 }
 function jumpGame(){
  if(!upright&&matchMedia(FULL).matches&&matchMedia('(orientation:portrait)').matches){askTurn();return}
  open('跳跳散步',`<p id="js" style="display:flex;justify-content:space-between"><span>0 分</span><span id="jh"></span></p><div class="field"><canvas id="cv" tabindex="0" aria-label="點一下或按空白鍵跳躍"></canvas></div><p class="note" style="margin:10px 0 0">點畫面跳起來，在空中再點一下可以跳第二次。鍵盤按空白鍵或向上鍵。</p>`,1);
- const cv=$('cv'),g=field(cv,false),x=g.x;let W=g.W,H=g.H,G=H-42;
- const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="220" height="220"'));return i};
+ const cv=$('cv'),g=field(cv,false,400),x=g.x;let W=g.W,H=g.H,G=H-42,tall=g.tall,hold=0;
+ const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="440" height="440"'));return i};
  const P={ok:im(portrait(S,'happy')),bad:im(portrait(S,'sad'))},rock=im(I(ICON.rock)),food=['rice','pudding','apple'].map(k=>im(I(ICON[k])));
  // 寵物固定在 x=70，世界往左捲動；y 是腳底離地的高度
  let y=0,v=0,jumps=0,items=[],score=0,life=3,safe=0,t=0,next=1.2,run=0,prev=0,raf=0;
  const jump=()=>{if(jumps>=2)return;jumps++;v=jumps===1?540:470;beep(jumps===1?520:680,0,.1)};
  const kd=e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();if(!e.repeat)jump()}};
  cv.onpointerdown=e=>{e.preventDefault();jump()};addEventListener('keydown',kd);cv.focus({preventScroll:true});
- stopGame=()=>{cancelAnimationFrame(raf);g.off();removeEventListener('keydown',kd)};
+ stopGame=()=>{cancelAnimationFrame(raf);removeEventListener('keydown',kd)};
  const hearts=()=>{$('jh').textContent='剩 '+life+' 次機會'};hearts();
- const loop=n=>{const d=Math.min(.04,(n-(prev||n))/1000);prev=n;W=g.W;H=g.H;G=H-Math.max(42,H>W?H*.27:0);t+=d;next-=d;safe-=d;const sp=150+Math.min(t,60)*2.4;run+=sp*d;
+ const loop=n=>{let d=Math.min(.04,(n-(prev||n))/1000);prev=n;g.fit();W=g.W;H=g.H;G=tall?Math.round(H*.7):H-42;
+  if(g.tall!==tall){tall=g.tall;G=tall?Math.round(H*.7):H-42;hold=1}   // 玩到一半轉手機：換版面，停一秒再繼續
+  if(hold>0){hold-=d;d=0}
+  t+=d;next-=d;safe-=d;const sp=150+Math.min(t,60)*2.4;run+=sp*d;
   v-=1500*d;y+=v*d;if(y<=0){y=0;v=0;jumps=0}
   if(next<=0){items.push({x:W+30});if(Math.random()<.55)items.push({x:W+30+(Math.random()<.5?0:95),f:food[rnd(3)],h:78+rnd(30)});next=1.15+Math.random()*.75-Math.min(t,60)*.005}
   for(const i of items){i.x-=sp*d;const dx=Math.abs(i.x-70);
@@ -656,13 +662,17 @@ function jumpGame(){
   items=items.filter(i=>!i.hit&&i.x>-40);
   $('js').firstChild.textContent=score+' 分';
   if(life<=0||t>=60){finish('j',score,Math.min(14,4+Math.floor(score/4)),Math.min(30,2+Math.floor(score/2)));return}
-  x.fillStyle='#ffd9a0';x.fillRect(0,0,W,H);x.fillStyle='#fff0c9';x.beginPath();x.arc(W-70,H>W?H*.16:62,H>W?36:28,0,7);x.fill();
+  x.fillStyle='#ffd9a0';x.fillRect(0,0,W,H);x.fillStyle='#fff0c9';x.beginPath();x.arc(W-70,tall?H*.15:62,tall?38:28,0,7);x.fill();
+  if(tall){x.fillStyle='#fff3dc';for(const[a,b,k]of[[60,.13,1],[250,.3,.8],[430,.42,.65]]){const c=((a-run*.06)%520+520)%520-60,e=H*b;x.beginPath();x.ellipse(c,e,38*k,15*k,0,0,7);x.ellipse(c+20*k,e-12*k,22*k,18*k,0,0,7);x.fill()}
+   x.fillStyle='#fbc897';for(let i=-1;i<4;i++){x.beginPath();x.ellipse(i*260-run*.08%260+60,G+10,190,H*.24,0,0,7);x.fill()}}
   x.fillStyle='#f7b98a';for(let i=-1;i<5;i++){x.beginPath();x.ellipse(i*200-run*.15%200+100,G+20,130,92,0,0,7);x.fill()}
   x.fillStyle='#8cc48f';for(let i=-1;i<6;i++){x.beginPath();x.ellipse(i*140-run*.4%140+70,G+16,86,46,0,0,7);x.fill()}
-  x.fillStyle='#4da85c';x.fillRect(0,G,W,H-G);x.fillStyle='#378547';for(let y=G+14,k=0;y<H;y+=34,k++)for(let i=0;i<W/44+1;i++)x.fillRect(i*44-(run+k*22)%44,y,22,5);
+  x.fillStyle='#4da85c';x.fillRect(0,G,W,H-G);x.fillStyle='#378547';for(let i=0;i<W/44+1;i++)x.fillRect(i*44-run%44,G+14,22,5);
+  if(tall){const m=G+40;x.fillStyle='#b9784d';x.fillRect(0,m,W,H-m);x.fillStyle='#4da85c';for(let i=-1;i<W/40+2;i++){x.beginPath();x.arc(i*40-run%40+20,m-2,21,0,Math.PI);x.fill()}
+   x.fillStyle='#a5663e';for(let i=-1;i<W/110+2;i++){const a=i*110-run%110;x.beginPath();x.ellipse(a+30,m+48,13,8,0,0,7);x.fill();x.beginPath();x.ellipse(a+84,m+88,9,6,0,0,7);x.fill()}}
   x.fillStyle='#3b163833';x.beginPath();x.ellipse(70,G+5,Math.max(10,28-y*.12),5,0,0,7);x.fill();
   for(const i of items)i.f?x.drawImage(i.f,i.x-17,G-i.h-17,34,34):x.drawImage(rock,i.x-21,G-33,42,42);
-  const p=safe>0?P.bad:P.ok;if(p.complete&&p.naturalWidth){x.globalAlpha=safe>0&&Math.floor(safe*8)%2?.45:1;const b=y===0?Math.abs(Math.sin(run*.06))*4:0;x.drawImage(p,26,G-83-y-b,88,88);x.globalAlpha=1}
+  const p=safe>0?P.bad:P.ok;if(p.complete&&p.naturalWidth){const b=y===0?Math.abs(Math.sin(run*.06))*4:0,sh=safe>.6?Math.sin(safe*50)*4:0;x.drawImage(p,26+sh,G-83-y-b,88,88)}
   g.hint('點一下跳起來，空中可再跳一次',3.5-t);raf=requestAnimationFrame(loop)};
  raf=requestAnimationFrame(loop);
 }
