@@ -58,7 +58,7 @@ h1{margin:0;font-size:clamp(28px,6vw,42px);line-height:1.1;font-weight:400;flex:
 #acts button:disabled{opacity:.55;cursor:default}
 #saved{display:block;margin:22px auto 0;font-size:14px;min-height:44px;background:none;text-decoration:underline;text-underline-offset:4px}
 @media(min-width:860px){#toy{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;padding:24px;border-radius:60px}#screen{border-radius:38px;max-height:none;aspect-ratio:400/345}#panel{padding-bottom:0;gap:22px}}
-dialog{border:0;padding:0;background:var(--milk);color:var(--ink);border-radius:30px;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 10px 0 #3b163855}
+dialog{border:0;padding:0;background:var(--milk);color:var(--ink);border-radius:30px;width:min(800px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-shadow:0 10px 0 #3b163855}
 dialog::backdrop{background:#3b1638b8}
 #dh{display:flex;align-items:center;gap:8px;padding:16px 16px 0 22px}
 #dh h2{margin:0;flex:1;font-size:26px;line-height:1.2;font-weight:400}
@@ -85,7 +85,7 @@ canvas{display:block;width:100%;border-radius:20px;touch-action:none;background:
 .pads button{aspect-ratio:1.15;border-radius:28px;display:grid;place-items:center;filter:brightness(.82)}
 .pads button.lit{filter:none;transform:scale(1.05);box-shadow:0 0 0 6px var(--ink)}
 .pads svg{width:50%}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.cards .nm{display:block}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .cards>div{background:#fff;border-radius:18px;padding:8px 6px 12px}
 .cards svg{width:100%}
 .cards .no svg{filter:brightness(0);opacity:.22}
@@ -104,6 +104,13 @@ canvas{display:block;width:100%;border-radius:20px;touch-action:none;background:
 @keyframes wob{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
 @keyframes chew{to{transform:scaleY(.35)}}
 @keyframes up{from{opacity:1}to{opacity:0;transform:translateY(-60px)}}
+/* 寬彈窗（約 800px）：內容改成多欄，避免被拉得太長 */
+@media(min-width:700px){#dh{padding:24px 24px 0 32px}#dh h2{font-size:32px}#db{padding:16px 32px 32px}#db p:not([style]){max-width:42em}
+.list.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cards{gap:12px}.cards>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:0 10px;align-items:center;text-align:left;padding:10px 12px 10px 8px}.cards svg{grid-row:1/3}.cards .nm{align-self:end}.cards .note{align-self:start}
+.pads{grid-template-columns:repeat(4,1fr);max-width:none;gap:16px;padding:12px 0}.pads button{aspect-ratio:1}
+.tl{grid-template-columns:repeat(2,minmax(0,1fr));display:grid;column-gap:32px}
+#nf{max-width:440px;margin:auto}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.up{opacity:.9}}
 #acct{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--milk);border-radius:18px;padding:10px 10px 10px 16px;margin-bottom:12px}#acct span{flex:1 1 150px;overflow-wrap:anywhere}
 </style>
@@ -439,7 +446,7 @@ $('dlg').addEventListener('close',()=>{stopGame?.();stopGame=null;if(S.stage!=='
 $('dx').onclick=close;
 
 const DO={
- feed(){open('今天吃什麼',`<div class="list">${FOODS.map((f,i)=>`<button class="row" data-f="${i}" ${S.coins<f.c?'disabled':''}>${I(ICON[f.id])}<span>${f.n}<small>${f.d}</small></span><b>${f.c?f.c+' 金幣':'免費'}</b></button>`).join('')}</div>`);
+ feed(){open('今天吃什麼',`<div class="list two">${FOODS.map((f,i)=>`<button class="row" data-f="${i}" ${S.coins<f.c?'disabled':''}>${I(ICON[f.id])}<span>${f.n}<small>${f.d}</small></span><b>${f.c?f.c+' 金幣':'免費'}</b></button>`).join('')}</div>`);
   $('db').onclick=e=>{const b=e.target.closest('[data-f]');if(b)eat(FOODS[b.dataset.f])}},
  play(){
   if(S.sick){say('生病了，先吃藥休息吧');return}if(S.st.energy<12){say('太累了，先讓我睡一下');return}
@@ -466,7 +473,7 @@ function eat(f){
 }
 function shop(){
  const it=(k,id,n,c,own,on,ic)=>`<button class="row" data-k="${k}" data-id="${id}" data-c="${c}" ${!own&&S.coins<c?'disabled':''}>${ic}<span>${n}</span><b>${on?(k==='hat'?'脫下':'使用中'):own?'換上':c+' 金幣'}</b></button>`;
- open('小商店',`<p>你有 ${Math.floor(S.coins)} 枚金幣，玩小遊戲可以賺更多。</p><h3>帽子</h3><div class="list">${HATS.map(([i,n,c])=>it('hat',i,n,c,S.hats.includes(i),S.hat===i,`<svg viewBox="-55 -66 110 84">${HAT[i]}</svg>`)).join('')}</div><h3>牆面</h3><div class="list">${WALLS.map(([i,n,c,a,b])=>it('wall',i,n,c,S.walls.includes(i),S.wall===i,I(`<rect width="48" height="48" rx="14" fill="${a}"/>${i==='peach'?`<path d="M0 15h48M0 35h48M15 0v48M35 0v48" stroke="${b}" stroke-width="7"/>`:i==='lilac'?`<g fill="${b}"><circle cx="14" cy="14" r="5"/><circle cx="34" cy="14" r="5"/><circle cx="24" cy="25" r="5"/><circle cx="14" cy="36" r="5"/><circle cx="34" cy="36" r="5"/></g>`:i==='lemon'?`<path d="M12 0v48M35 0v48" stroke="${b}" stroke-width="11"/>`:''}`))).join('')}</div>`);
+ open('小商店',`<p>你有 ${Math.floor(S.coins)} 枚金幣，玩小遊戲可以賺更多。</p><h3>帽子</h3><div class="list two">${HATS.map(([i,n,c])=>it('hat',i,n,c,S.hats.includes(i),S.hat===i,`<svg viewBox="-55 -66 110 84">${HAT[i]}</svg>`)).join('')}</div><h3>牆面</h3><div class="list two">${WALLS.map(([i,n,c,a,b])=>it('wall',i,n,c,S.walls.includes(i),S.wall===i,I(`<rect width="48" height="48" rx="14" fill="${a}"/>${i==='peach'?`<path d="M0 15h48M0 35h48M15 0v48M35 0v48" stroke="${b}" stroke-width="7"/>`:i==='lilac'?`<g fill="${b}"><circle cx="14" cy="14" r="5"/><circle cx="34" cy="14" r="5"/><circle cx="24" cy="25" r="5"/><circle cx="14" cy="36" r="5"/><circle cx="34" cy="36" r="5"/></g>`:i==='lemon'?`<path d="M12 0v48M35 0v48" stroke="${b}" stroke-width="11"/>`:''}`))).join('')}</div>`);
  $('db').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const {k,id,c}=b.dataset,l=S[k+'s'];
   if(!l.includes(id)){if(S.coins<+c)return;S.coins-=+c;l.push(id);S[k]=id;if(S.stage!=='egg')note('buy',(k==='hat'?HATS:WALLS).find(v=>v[0]===id)[1]);tune([659,880])}else S[k]=k==='hat'&&S.hat===id?'':id;
   if(k==='wall')drawRoom();save();render();const y=$('dlg').scrollTop;shop();$('dlg').scrollTop=y;$('db').querySelector(`[data-id=${id}]`)?.focus()};
@@ -479,7 +486,7 @@ addEventListener('pointerdown',()=>document.documentElement.dataset.ptr='',true)
 const mix=c=>{const t=c.food+c.play+c.clean;return t?[['餵食',c.food],['玩耍',c.play],['清潔',c.clean]].map(([n,v])=>`${n} ${Math.round(v/t*100)}%`).join('、'):'還沒開始'};
 $('bAlbum').onclick=()=>{
  $('db').onclick=null;const got=new Set(S.album.map(a=>a.form));if(S.form)got.add(S.form);
- open('圖鑑',`<p>麻糬蛋長大後有九種模樣，會長成哪一種，看牠幼年到成長期你怎麼照顧牠。已經遇見 ${got.size}／9 種。</p>${S.stage==='baby'||S.stage==='child'?`<p>${esc(S.name)}目前的照顧比例：${mix(S.care)}</p>`:''}<div class="cards">${Object.entries(FORM).map(([k,[n,d]])=>`<div class="${got.has(k)?'':'no'}">${portrait({stage:'adult',form:k,pal:S.form===k?S.pal:S.album.find(a=>a.form===k)?.pal??0},'happy')}${got.has(k)?n:'還沒遇見'}<span class="note">${d}</span></div>`).join('')}</div>
+ open('圖鑑',`<p>麻糬蛋長大後有九種模樣，會長成哪一種，看牠幼年到成長期你怎麼照顧牠。已經遇見 ${got.size}／9 種。</p>${S.stage==='baby'||S.stage==='child'?`<p>${esc(S.name)}目前的照顧比例：${mix(S.care)}</p>`:''}<div class="cards">${Object.entries(FORM).map(([k,[n,d]])=>`<div class="${got.has(k)?'':'no'}">${portrait({stage:'adult',form:k,pal:S.form===k?S.pal:S.album.find(a=>a.form===k)?.pal??0},'happy')}<span class="nm">${got.has(k)?n:'還沒遇見'}</span><span class="note">${d}</span></div>`).join('')}</div>
  ${S.album.length?`<h3>出門旅行的孩子</h3><ul class="hist">${S.album.map(a=>`<li>${esc(a.name)}，${FORM[a.form]?.[0]||''}，一起生活了 ${+a.days} 天</li>`).join('')}</ul>`:''}
  ${S.stage==='adult'?`<h3>再養一顆蛋</h3><p>${esc(S.name)}長大了，可以出門旅行，換你迎接下一顆蛋。金幣和買過的東西都會留著。</p><button class="go" id="tr">送牠去旅行</button>`:''}`);
  if($('tr'))$('tr').onclick=e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='確定要道別嗎？再按一次';return}
@@ -533,7 +540,7 @@ function finish(kind,score,xp,coins){
 }
 function catchGame(){
  open('接點心',`<p id="cs" style="display:flex;justify-content:space-between"><span>0 分</span><span>30 秒</span></p><canvas id="cv" tabindex="0" aria-label="左右拖曳或用方向鍵移動"></canvas><p class="note" style="margin:10px 0 0">左右拖曳移動，或用鍵盤方向鍵。</p>`);
- const cv=$('cv'),W=320,H=Math.min(380,Math.max(260,innerHeight-260)),r=Math.min(3,devicePixelRatio||1),x=cv.getContext('2d');cv.width=W*r;cv.height=H*r;cv.style.aspectRatio=W+'/'+H;x.scale(r,r);
+ const cv=$('cv'),W=cv.clientWidth>600?560:320,H=Math.round(Math.min(380,Math.max(230,(innerHeight-250)*W/cv.clientWidth))),r=Math.min(3,devicePixelRatio||1),x=cv.getContext('2d');cv.width=W*r;cv.height=H*r;cv.style.aspectRatio=W+'/'+H;x.scale(r,r);
  const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="220" height="220"'));return i};
  const P={ok:im(portrait(S,'eat')),bad:im(portrait(S,'sad'))},T=['rice','pudding','apple','rock'].map(k=>[k,im(I(ICON[k]))]);
  let px=W/2,tx=px,items=[],score=0,left=30,next=.3,stun=0,prev=0,raf=0,k=0;
@@ -542,11 +549,11 @@ function catchGame(){
  stopGame=()=>{cancelAnimationFrame(raf);removeEventListener('keydown',kd);removeEventListener('keyup',kd)};
  const loop=n=>{const d=Math.min(.05,(n-(prev||n))/1000);prev=n;left-=d;next-=d;stun-=d;
   if(left<=0){finish('c',score,Math.min(14,4+Math.floor(score/3)),2+Math.floor(score/2));return}
-  if(k)tx=px+k*60;tx=clamp(tx,34,W-34);if(stun<=0)px+=clamp(tx-px,-420*d,420*d);
+  if(k)tx=px+k*60;tx=clamp(tx,34,W-34);if(stun<=0)px+=clamp(tx-px,-1.2*W*d-36*d,1.2*W*d+36*d);
   if(next<=0){const q=Math.random()<.27?3:rnd(3);items.push({q,x:24+rnd(W-48),y:-24,v:110+(30-left)*4.5+rnd(50)});next=.72-(30-left)*.011}
   for(const i of items){i.y+=i.v*d;if(!i.hit&&i.y>H-86&&i.y<H-22&&Math.abs(i.x-px)<40){i.hit=1;if(i.q===3){score=Math.max(0,score-2);stun=.6;beep(140,0,.25)}else{score++;beep(600+score*12)}}}
   items=items.filter(i=>!i.hit&&i.y<H+30);
-  x.fillStyle='#8fd3dc';x.fillRect(0,0,W,H);x.fillStyle='#b5e4e8';for(const[a,b,c]of[[60,70,34],[95,78,26],[240,130,38],[280,140,26]]){x.beginPath();x.arc(a,b,c,0,7);x.fill()}
+  x.fillStyle='#8fd3dc';x.fillRect(0,0,W,H);x.fillStyle='#b5e4e8';for(const[a,b,c]of[[60,70,34],[95,78,26],[240,130,38],[280,140,26],[420,64,34],[456,72,26],[530,150,30]]){x.beginPath();x.arc(a,b,c,0,7);x.fill()}
   x.fillStyle='#58a66b';x.beginPath();x.ellipse(W/2,H+30,W*.8,66,0,0,7);x.fill();
   for(const i of items)x.drawImage(T[i.q][1],i.x-21,i.y-21,42,42);
   const p=stun>0?P.bad:P.ok;if(p.complete&&p.naturalWidth)x.drawImage(p,px-52,H-110,104,104);
@@ -555,7 +562,7 @@ function catchGame(){
 }
 function jumpGame(){
  open('跳跳散步',`<p id="js" style="display:flex;justify-content:space-between"><span>0 分</span><span id="jh"></span></p><canvas id="cv" tabindex="0" aria-label="點一下或按空白鍵跳躍"></canvas><p class="note" style="margin:10px 0 0">點畫面跳起來，在空中再點一下可以跳第二次。鍵盤按空白鍵或向上鍵。</p>`);
- const cv=$('cv'),W=320,H=250,G=H-42,r=Math.min(3,devicePixelRatio||1),x=cv.getContext('2d');cv.width=W*r;cv.height=H*r;cv.style.aspectRatio=W+'/'+H;x.scale(r,r);
+ const cv=$('cv'),W=cv.clientWidth>600?560:320,H=250,G=H-42,r=Math.min(3,devicePixelRatio||1),x=cv.getContext('2d');cv.width=W*r;cv.height=H*r;cv.style.aspectRatio=W+'/'+H;x.scale(r,r);
  const im=s=>{const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg','<svg width="220" height="220"'));return i};
  const P={ok:im(portrait(S,'happy')),bad:im(portrait(S,'sad'))},rock=im(I(ICON.rock)),food=['rice','pudding','apple'].map(k=>im(I(ICON[k])));
  // 寵物固定在 x=70，世界往左捲動；y 是腳底離地的高度
@@ -575,10 +582,10 @@ function jumpGame(){
   items=items.filter(i=>!i.hit&&i.x>-40);
   $('js').firstChild.textContent=score+' 分';
   if(life<=0||t>=60){finish('j',score,Math.min(14,4+Math.floor(score/4)),Math.min(30,2+Math.floor(score/2)));return}
-  x.fillStyle='#ffd9a0';x.fillRect(0,0,W,H);x.fillStyle='#fff0c9';x.beginPath();x.arc(250,62,28,0,7);x.fill();
-  x.fillStyle='#f7b98a';for(let i=-1;i<3;i++){x.beginPath();x.ellipse(i*200-run*.15%200+100,G+20,130,92,0,0,7);x.fill()}
-  x.fillStyle='#8cc48f';for(let i=-1;i<4;i++){x.beginPath();x.ellipse(i*140-run*.4%140+70,G+16,86,46,0,0,7);x.fill()}
-  x.fillStyle='#4da85c';x.fillRect(0,G,W,H-G);x.fillStyle='#378547';for(let i=0;i<9;i++)x.fillRect(i*44-run%44,G+14,22,5);
+  x.fillStyle='#ffd9a0';x.fillRect(0,0,W,H);x.fillStyle='#fff0c9';x.beginPath();x.arc(W-70,62,28,0,7);x.fill();
+  x.fillStyle='#f7b98a';for(let i=-1;i<5;i++){x.beginPath();x.ellipse(i*200-run*.15%200+100,G+20,130,92,0,0,7);x.fill()}
+  x.fillStyle='#8cc48f';for(let i=-1;i<6;i++){x.beginPath();x.ellipse(i*140-run*.4%140+70,G+16,86,46,0,0,7);x.fill()}
+  x.fillStyle='#4da85c';x.fillRect(0,G,W,H-G);x.fillStyle='#378547';for(let i=0;i<15;i++)x.fillRect(i*44-run%44,G+14,22,5);
   x.fillStyle='#3b163833';x.beginPath();x.ellipse(70,G+5,Math.max(10,28-y*.12),5,0,0,7);x.fill();
   for(const i of items)i.f?x.drawImage(i.f,i.x-17,G-i.h-17,34,34):x.drawImage(rock,i.x-21,G-33,42,42);
   const p=safe>0?P.bad:P.ok;if(p.complete&&p.naturalWidth){x.globalAlpha=safe>0&&Math.floor(safe*8)%2?.45:1;const b=y===0?Math.abs(Math.sin(run*.06))*4:0;x.drawImage(p,26,G-83-y-b,88,88);x.globalAlpha=1}
