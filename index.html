@@ -106,7 +106,7 @@ canvas{display:block;width:100%;margin:auto;border-radius:20px;touch-action:none
 .chew .mo{animation:chew .25s infinite alternate;transform-box:fill-box;transform-origin:center}
 .up{animation:up 1.3s ease-out forwards}
 .zz{animation:up 2.6s ease-out infinite}
-.turn{width:min(220px,60vw);display:block;margin:auto}.ph{transform-origin:110px 95px;animation:turn 2.6s ease-in-out infinite}
+.turn{width:min(270px,72vw);display:block;margin:auto}.ph{transform-origin:110px 95px;animation:turn 2.6s ease-in-out infinite}
 @keyframes turn{0%,25%{transform:none}55%,85%{transform:rotate(90deg)}100%{transform:none}}
 @keyframes bob{to{transform:scale(1.035,.955)}}
 @keyframes hop{40%{transform:translateY(-34px) scale(.96,1.06)}100%{transform:scale(1.08,.9)}}
@@ -627,8 +627,8 @@ function catchGame(){
 let upright=false;
 function askTurn(){
  const land=matchMedia('(orientation:landscape)');
- open('跳跳散步',`<div class="done"><svg class="turn" viewBox="0 0 220 190" aria-hidden="true"><g class="ph"><rect x="70" y="25" width="80" height="140" rx="14" fill="#3b1638"/><rect x="77" y="37" width="66" height="116" rx="5" fill="#ffd9a0"/><path d="M77 120h66v28a5 5 0 01-5 5H82a5 5 0 01-5-5z" fill="#4da85c"/><g transform="translate(110 124) scale(.34)">${pet(S,'happy')}</g></g><path d="M176 48a86 86 0 01 14 66M190 114l-13-10M190 114l9-14M44 142a86 86 0 01-14-66M30 76l13 10M30 76l-9 14" fill="none" stroke="#da3750" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
- <p style="font-size:24px;margin:14px 0 6px">把手機轉成橫式更好玩</p><p style="margin:0 auto;max-width:19em">橫式看得比較遠，轉過來就會自動開始。畫面沒有跟著轉的話，請先關掉手機的直向鎖定。</p><div class="btns" style="justify-content:center"><button class="go soft" id="up">用直式玩</button></div></div>`,1);
+ open('跳跳散步',`<div class="done"><svg class="turn" viewBox="-30 0 280 190" aria-hidden="true"><g class="ph"><rect x="70" y="25" width="80" height="140" rx="14" fill="#3b1638"/><rect x="77" y="37" width="66" height="116" rx="5" fill="#ffd9a0"/><path d="M77 120h66v28a5 5 0 01-5 5H82a5 5 0 01-5-5z" fill="#4da85c"/><g transform="translate(110 124) scale(.34)">${pet(S,'happy')}</g></g><path d="M202 48a86 86 0 0 1 14 66M216 114l-13-10M216 114l9-14M18 142a86 86 0 0 1-14-66M4 76l13 10M4 76l-9 14" fill="none" stroke="#da3750" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+ <p style="font-size:24px;margin:14px 0 6px">把手機轉成橫式更好玩</p><p style="margin:0 auto;max-width:19em;text-wrap:balance">橫式看得比較遠，轉過來就會自動開始。畫面沒有跟著轉的話，請先關掉手機的直向鎖定。</p><div class="btns" style="justify-content:center"><button class="go soft" id="up">用直式玩</button></div></div>`,1);
  const go=()=>{if(land.matches){stopGame?.();stopGame=null;jumpGame()}};
  land.addEventListener('change',go);stopGame=()=>land.removeEventListener('change',go);
  $('up').onclick=()=>{upright=true;stopGame();stopGame=null;jumpGame()};
